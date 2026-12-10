@@ -12,31 +12,31 @@ serve(async (req) => {
   }
 
   try {
-    const { cardId, text, lang, voice = "alloy" } = await req.json();
-    const openAiKey = Deno.env.get("OPENAI_API_KEY");
+    const { cardId, text, lang = "ko" } = await req.json();
+    const googleKey = Deno.env.get("GOOGLE_API_KEY");
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-    if (!openAiKey) {
-      return new Response(JSON.stringify({ error: "Missing OPENAI_API_KEY" }), {
+    if (!googleKey) {
+      return new Response(JSON.stringify({ error: "Missing GOOGLE_API_KEY" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const ttsRes = await fetch("https://api.openai.com/v1/audio/speech", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${openAiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini-tts",
-        input: text,
-        voice,
-        response_format: "mp3",
-      }),
-    });
+    const languageCode = lang === "ko" ? "ko-KR" : "en-US";
+    const ttsRes = await fetch(
+      `https://texttospeech.googleapis.com/v1/text:synthesize?key=${googleKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          input: { text },
+          voice: { languageCode },
+          audioConfig: { audioEncoding: "MP3" },
+        }),
+      }
+    );
 
     if (!ttsRes.ok) {
       const errText = await ttsRes.text();
@@ -46,13 +46,19 @@ serve(async (req) => {
       });
     }
 
-    const audioBuffer = await ttsRes.arrayBuffer();
+    const { audioContent } = await ttsRes.json();
+    const binaryStr = atob(audioContent);
+    const bytes = new Uint8Array(binaryStr.length);
+    for (let i = 0; i < binaryStr.length; i++) {
+      bytes[i] = binaryStr.charCodeAt(i);
+    }
+
     const filePath = `arirang/${cardId}_${lang}.mp3`;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     const { error: uploadError } = await supabase.storage
       .from("kpop-audio")
-      .upload(filePath, audioBuffer, {
+      .upload(filePath, bytes.buffer, {
         contentType: "audio/mpeg",
         upsert: true,
       });

@@ -84,7 +84,10 @@ export default function App() {
   }, [currentRound, searchQuery]);
 
   const activeCard = visibleCards[cardIndex] ?? visibleCards[0] ?? currentRound.cards[0];
-  const resolvedKoAudio = customAudioUrls[activeCard.id] ?? activeCard.audioKoUrl;
+  const resolvedKoAudio =
+    customAudioUrls[activeCard.id] ??
+    activeCard.audioKoUrl ??
+    `/audio/arirang/${activeCard.id}_ko.mp3`;
 
   useEffect(() => {
     setCardIndex(0);
@@ -190,7 +193,8 @@ export default function App() {
     cancelPlaybackRef.current = false;
     setIsPlaying(true);
 
-    await playCardSequence({
+    const source = await playCardSequence({
+      cardId: activeCard.id,
       koreanText: activeCard.koreanSentence,
       englishText: activeCard.englishTranslation,
       audioKoUrl: resolvedKoAudio,
@@ -200,6 +204,12 @@ export default function App() {
       repeatEnglish: settings.repeatEnglish,
       shouldCancel: () => cancelPlaybackRef.current,
     });
+
+    if (source === 'mp3') {
+      setStatusMessage(`Played static MP3 (${activeCard.id}_ko.mp3)`);
+    } else if (source === 'speech') {
+      setStatusMessage('Played via browser speech synthesis (no MP3 file found yet)');
+    }
 
     setIsPlaying(false);
   };
@@ -349,7 +359,7 @@ export default function App() {
           <div>
             <h1 style={{ margin: 0, fontSize: 24 }}>BTS · ARIRANG Korean Rapid Rounds</h1>
             <p style={{ margin: '4px 0 0', color: palette.muted, fontSize: 13 }}>
-              {isSupabaseConfigured ? `Supabase Live · ${onlineUsers} online` : 'Text + Browser Speech Ready'} · Mastered {masteredCount}/35
+              {isSupabaseConfigured ? `Supabase Live · ${onlineUsers} online` : 'Static Asset + Speech Ready'} · Mastered {masteredCount}/35
             </p>
           </div>
 
@@ -520,7 +530,7 @@ export default function App() {
                     cursor: 'pointer',
                   }}
                 >
-                  {isPlaying ? 'Stop' : resolvedKoAudio ? 'Play MP3' : 'Listen'}
+                  {isPlaying ? 'Stop' : 'Listen'}
                 </button>
 
                 <button
