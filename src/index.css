@@ -1,0 +1,78 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.kl-btn {
+  transition: transform 0.14s ease, box-shadow 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+}
+
+.kl-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+}
+
+.kl-btn:active {
+  transform: translateY(0px) scale(0.985);
+}
+
+.kl-card {
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.kl-pulse-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: #22c55e;
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65);
+  animation: klPulse 2s infinite;
+}
+
+@keyframes klPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(34, 197, 94, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+
+.kl-wave-bar {
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: klWave 0.8s ease-in-out infinite;
+}
+
+.kl-wave-bar:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.kl-wave-bar:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.kl-wave-bar:nth-child(4) {
+  animation-delay: 0.45s;
+}
+
+@keyframes klWave {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1.1);
+  }
+}

@@ -6,35 +6,73 @@ import { playCardSequence, stopAllAudio } from './utils/audioPlayer';
 
 const THEME_STYLES: Record<
   ThemeMode,
-  { bg: string; card: string; sub: string; text: string; muted: string; accent: string; border: string }
+  {
+    bg: string;
+    bgGradient: string;
+    card: string;
+    sub: string;
+    text: string;
+    muted: string;
+    accent: string;
+    accentSoft: string;
+    border: string;
+    shadow: string;
+    banner: string;
+    bannerOverlay: string;
+  }
 > = {
   sepia: {
     bg: '#F4ECD8',
-    card: '#FCF5E5',
+    bgGradient: 'radial-gradient(circle at top right, #FAF3E3 0%, #EFE2C6 100%)',
+    card: 'rgba(252, 245, 229, 0.94)',
     sub: '#EDE0C8',
-    text: '#433422',
-    muted: '#8A7560',
-    accent: '#6B8F71',
+    text: '#3A2C1C',
+    muted: '#7D6852',
+    accent: '#4E7A58',
+    accentSoft: 'rgba(78, 122, 88, 0.14)',
     border: '#D6C6A5',
+    shadow: '0 14px 36px rgba(67, 52, 34, 0.08)',
+    banner: '/images/arirang-banner-sepia.jpg',
+    bannerOverlay: 'linear-gradient(90deg, rgba(44, 33, 20, 0.80) 0%, rgba(44, 33, 20, 0.35) 62%, rgba(44, 33, 20, 0.12) 100%)',
   },
   dark: {
-    bg: '#121212',
-    card: '#1E1E1E',
-    sub: '#2C2C2E',
-    text: '#E0E0E0',
-    muted: '#8E8E93',
-    accent: '#5A9EFF',
-    border: '#38383A',
+    bg: '#0E1018',
+    bgGradient: 'radial-gradient(circle at top right, #1C1F33 0%, #0B0D14 100%)',
+    card: 'rgba(24, 27, 40, 0.94)',
+    sub: '#23273A',
+    text: '#F3F4F8',
+    muted: '#9CA3AF',
+    accent: '#8B5CF6',
+    accentSoft: 'rgba(139, 92, 246, 0.18)',
+    border: '#31364F',
+    shadow: '0 16px 40px rgba(0, 0, 0, 0.42)',
+    banner: '/images/arirang-banner-dark.jpg',
+    bannerOverlay: 'linear-gradient(90deg, rgba(14, 16, 24, 0.86) 0%, rgba(14, 16, 24, 0.42) 65%, rgba(14, 16, 24, 0.15) 100%)',
   },
   light: {
-    bg: '#F2F2F7',
-    card: '#FFFFFF',
-    sub: '#F2F2F7',
-    text: '#1A1A1A',
-    muted: '#6C6C70',
-    accent: '#007AFF',
-    border: '#D1D1D6',
+    bg: '#F3F6F4',
+    bgGradient: 'radial-gradient(circle at top right, #FFFFFF 0%, #E7EFEA 100%)',
+    card: 'rgba(255, 255, 255, 0.96)',
+    sub: '#F1F5F3',
+    text: '#16211C',
+    muted: '#5C6B64',
+    accent: '#2F6F4E',
+    accentSoft: 'rgba(47, 111, 78, 0.12)',
+    border: '#D5E0DA',
+    shadow: '0 14px 34px rgba(22, 33, 28, 0.07)',
+    banner: '/images/arirang-banner-light.jpg',
+    bannerOverlay: 'linear-gradient(90deg, rgba(18, 34, 26, 0.80) 0%, rgba(18, 34, 26, 0.35) 62%, rgba(18, 34, 26, 0.12) 100%)',
   },
+};
+
+const ROUND_TRACK_TAGS: Record<number, string> = {
+  1: 'Body to Body · Core Actions',
+  2: 'Hooligan · Rhythm & Gathering',
+  3: 'Aliens · Perspective & Etiquette',
+  4: 'FYA · Energy & Expression',
+  5: '2.0 · Senses & Seasons',
+  6: 'ARIRANG · Motion & Momentum',
+  7: 'ARIRANG · Mind & Renewal',
 };
 
 export default function App() {
@@ -206,9 +244,9 @@ export default function App() {
     });
 
     if (source === 'mp3') {
-      setStatusMessage(`Played static MP3 (${activeCard.id}_ko.mp3)`);
+      setStatusMessage(`Played studio TTS (${activeCard.id}_ko.mp3)`);
     } else if (source === 'speech') {
-      setStatusMessage('Played via browser speech synthesis (no MP3 file found yet)');
+      setStatusMessage('Played via browser Korean speech synthesis');
     }
 
     setIsPlaying(false);
@@ -264,7 +302,7 @@ export default function App() {
   };
 
   const handleShareRoundEvent = async () => {
-    const msg = `Practicing ${currentRound.title} (${activeCard.targetWord})`;
+    const msg = `Practicing ${currentRound.title} · "${activeCard.targetWord}" (${activeCard.englishMeaning})`;
     if (supabase && userId) {
       await supabase.from('study_room_events').insert({
         user_id: userId,
@@ -273,7 +311,7 @@ export default function App() {
         round_number: currentRound.roundNumber,
         message: msg,
       });
-      setStatusMessage('Posted to live study room!');
+      setStatusMessage('Broadcasted to Live Study Room!');
     } else {
       setRoomEvents((prev) => [
         {
@@ -333,49 +371,98 @@ export default function App() {
   };
 
   const masteredCount = Object.values(masteredIds).filter(Boolean).length;
+  const masteryPct = Math.round((masteredCount / 35) * 100);
 
   return (
     <div
       style={{
         minHeight: '100vh',
-        backgroundColor: palette.bg,
+        background: palette.bgGradient,
         color: palette.text,
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        padding: 16,
+        padding: '20px 16px 36px',
       }}
     >
-      <div style={{ maxWidth: 720, margin: '0 auto' }}>
-        {/* Header */}
+      <div style={{ maxWidth: 760, margin: '0 auto' }}>
+        {/* Top Brand Header */}
         <header
           style={{
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: 'space-between',
             alignItems: 'center',
-            gap: 12,
+            gap: 14,
             marginBottom: 16,
           }}
         >
-          <div>
-            <h1 style={{ margin: 0, fontSize: 24 }}>BTS · ARIRANG Korean Rapid Rounds</h1>
-            <p style={{ margin: '4px 0 0', color: palette.muted, fontSize: 13 }}>
-              {isSupabaseConfigured ? `Supabase Live · ${onlineUsers} online` : 'Static Asset + Speech Ready'} · Mastered {masteredCount}/35
-            </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <img
+              src="/images/arirang-emblem.jpg"
+              alt="KPOPLearn ARIRANG Emblem"
+              style={{
+                width: 54,
+                height: 54,
+                borderRadius: 16,
+                objectFit: 'cover',
+                border: `2px solid ${palette.border}`,
+                boxShadow: palette.shadow,
+              }}
+            />
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em' }}>
+                  KPOPLearn · ARIRANG
+                </h1>
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    padding: '3px 8px',
+                    borderRadius: 999,
+                    backgroundColor: palette.accentSoft,
+                    color: palette.accent,
+                  }}
+                >
+                  BTS Edition
+                </span>
+              </div>
+              <p
+                style={{
+                  margin: '4px 0 0',
+                  color: palette.muted,
+                  fontSize: 13,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <span className="kl-pulse-dot" />
+                <span>
+                  {isSupabaseConfigured ? `Supabase Live · ${onlineUsers} online` : 'Static Asset + Speech Ready'}
+                </span>
+                <span>·</span>
+                <span>
+                  Mastered <strong>{masteredCount}/35</strong> ({masteryPct}%)
+                </span>
+              </p>
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: 6 }}>
             {(['light', 'sepia', 'dark'] as ThemeMode[]).map((mode) => (
               <button
                 key={mode}
+                className="kl-btn"
                 onClick={() => setSettings((s) => ({ ...s, theme: mode }))}
                 style={{
-                  padding: '6px 10px',
-                  borderRadius: 8,
+                  padding: '6px 12px',
+                  borderRadius: 10,
                   border: `1px solid ${palette.border}`,
                   backgroundColor: settings.theme === mode ? palette.accent : palette.card,
                   color: settings.theme === mode ? '#FFFFFF' : palette.text,
                   cursor: 'pointer',
                   fontSize: 12,
+                  fontWeight: 600,
+                  textTransform: 'capitalize',
                 }}
               >
                 {mode}
@@ -384,27 +471,118 @@ export default function App() {
           </div>
         </header>
 
-        {/* Round Selector */}
+        {/* Hero Visual Banner */}
+        <div
+          style={{
+            position: 'relative',
+            borderRadius: 20,
+            overflow: 'hidden',
+            height: 138,
+            marginBottom: 16,
+            border: `1px solid ${palette.border}`,
+            boxShadow: palette.shadow,
+          }}
+        >
+          <img
+            src={palette.banner}
+            alt="ARIRANG Rapid Rounds Illustration"
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              display: 'block',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: palette.bannerOverlay,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '0 22px',
+              color: '#FFFFFF',
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  opacity: 0.9,
+                }}
+              >
+                {ROUND_TRACK_TAGS[selectedRoundNum] ?? 'ARIRANG Rapid Rounds'}
+              </div>
+              <div style={{ fontSize: 19, fontWeight: 700, marginTop: 4 }}>
+                Master 35 Korean Root Words Through Micro-Sentences
+              </div>
+              <div style={{ fontSize: 12, opacity: 0.85, marginTop: 4 }}>
+                Native studio TTS · Voice shadowing · Live peer study room
+              </div>
+            </div>
+            <img
+              src="/images/arirang-badge-knot.jpg"
+              alt="Korean Maedeup Medallion"
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 999,
+                objectFit: 'cover',
+                border: '2px solid rgba(255,255,255,0.45)',
+                flexShrink: 0,
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Overall Mastery Progress Bar */}
+        <div
+          style={{
+            height: 6,
+            borderRadius: 999,
+            backgroundColor: palette.sub,
+            overflow: 'hidden',
+            marginBottom: 14,
+            border: `1px solid ${palette.border}`,
+          }}
+        >
+          <div
+            style={{
+              width: `${Math.max(4, masteryPct)}%`,
+              height: '100%',
+              backgroundColor: palette.accent,
+              transition: 'width 0.3s ease',
+            }}
+          />
+        </div>
+
+        {/* Round Selector Pills */}
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 8, marginBottom: 12 }}>
           {ARIRANG_ROUNDS.map((round) => {
             const active = round.roundNumber === selectedRoundNum;
+            const roundDoneCount = round.cards.filter((c) => masteredIds[c.id]).length;
             return (
               <button
                 key={round.id}
+                className="kl-btn"
                 onClick={() => setSelectedRoundNum(round.roundNumber)}
                 style={{
                   padding: '8px 14px',
                   borderRadius: 999,
-                  border: `1px solid ${palette.border}`,
+                  border: `1px solid ${active ? palette.accent : palette.border}`,
                   backgroundColor: active ? palette.accent : palette.card,
                   color: active ? '#FFFFFF' : palette.text,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                   fontSize: 13,
-                  fontWeight: 600,
+                  fontWeight: 700,
                 }}
               >
-                Round {round.roundNumber}
+                Round {round.roundNumber} ({roundDoneCount}/5)
               </button>
             );
           })}
@@ -415,54 +593,93 @@ export default function App() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Filter words, romanization, or meaning in this round..."
+          placeholder="Search Korean word, romanization, or English meaning in this round..."
           style={{
             width: '100%',
-            padding: '10px 12px',
-            borderRadius: 10,
+            padding: '11px 14px',
+            borderRadius: 12,
             border: `1px solid ${palette.border}`,
             backgroundColor: palette.card,
             color: palette.text,
             marginBottom: 16,
-            boxSizing: 'border-box',
+            fontSize: 14,
+            outline: 'none',
           }}
         />
 
-        {/* Flashcard */}
+        {/* Active Flashcard */}
         {activeCard && (
           <section
+            className="kl-card"
             style={{
               backgroundColor: palette.card,
               border: `1px solid ${palette.border}`,
-              borderRadius: 18,
+              borderRadius: 22,
               padding: 24,
               marginBottom: 16,
+              boxShadow: palette.shadow,
+              backdropFilter: 'blur(8px)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <span style={{ fontSize: 13, color: palette.muted }}>
-                {currentRound.title} · Card {cardIndex + 1} / {visibleCards.length}
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    backgroundColor: palette.sub,
+                    color: palette.muted,
+                  }}
+                >
+                  {currentRound.title} · Card {cardIndex + 1} of {visibleCards.length}
+                </span>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {visibleCards.map((c, i) => (
+                    <span
+                      key={c.id}
+                      style={{
+                        width: i === cardIndex ? 16 : 6,
+                        height: 6,
+                        borderRadius: 999,
+                        backgroundColor:
+                          i === cardIndex
+                            ? palette.accent
+                            : masteredIds[c.id]
+                            ? '#22c55e'
+                            : palette.border,
+                        transition: 'all 0.2s ease',
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+
               <button
+                className="kl-btn"
                 onClick={() => handleToggleMastered(activeCard)}
                 style={{
-                  padding: '5px 12px',
-                  borderRadius: 8,
-                  border: `1px solid ${palette.border}`,
+                  padding: '6px 14px',
+                  borderRadius: 10,
+                  border: `1px solid ${masteredIds[activeCard.id] ? palette.accent : palette.border}`,
                   backgroundColor: masteredIds[activeCard.id] ? palette.accent : palette.sub,
                   color: masteredIds[activeCard.id] ? '#FFFFFF' : palette.text,
                   cursor: 'pointer',
                   fontSize: 12,
+                  fontWeight: 700,
                 }}
               >
                 {masteredIds[activeCard.id] ? 'Mastered ✓' : 'Mark Mastered'}
               </button>
             </div>
 
-            <div style={{ textAlign: 'center', padding: '12px 0' }}>
-              <div style={{ fontSize: 40, fontWeight: 700 }}>{activeCard.targetWord}</div>
+            <div style={{ textAlign: 'center', padding: '14px 0 8px' }}>
+              <div style={{ fontSize: 46, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.15 }}>
+                {activeCard.targetWord}
+              </div>
               {settings.showRomanization && (
-                <div style={{ fontSize: 15, color: palette.accent, marginTop: 4 }}>
+                <div style={{ fontSize: 16, fontWeight: 600, color: palette.accent, marginTop: 6 }}>
                   {activeCard.romanization}
                 </div>
               )}
@@ -474,20 +691,25 @@ export default function App() {
 
               <div
                 style={{
-                  marginTop: 20,
-                  padding: 16,
-                  borderRadius: 12,
+                  marginTop: 22,
+                  padding: '18px 20px',
+                  borderRadius: 16,
                   backgroundColor: palette.sub,
+                  border: `1px solid ${palette.border}`,
                 }}
               >
-                <div style={{ fontSize: 22, fontWeight: 600 }}>{activeCard.koreanSentence}</div>
+                <div style={{ fontSize: 23, fontWeight: 700, lineHeight: 1.4 }}>
+                  {activeCard.koreanSentence}
+                </div>
                 {settings.showRomanization && (
-                  <div style={{ fontSize: 14, color: palette.muted, marginTop: 6 }}>
+                  <div style={{ fontSize: 14, color: palette.muted, marginTop: 8 }}>
                     {activeCard.sentenceRomanization}
                   </div>
                 )}
                 {settings.showEnglish && (
-                  <div style={{ fontSize: 15, marginTop: 6 }}>{activeCard.englishTranslation}</div>
+                  <div style={{ fontSize: 15, fontWeight: 500, marginTop: 8 }}>
+                    {activeCard.englishTranslation}
+                  </div>
                 )}
               </div>
             </div>
@@ -500,56 +722,76 @@ export default function App() {
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 gap: 10,
-                marginTop: 20,
+                marginTop: 22,
               }}
             >
               <button
+                className="kl-btn"
                 onClick={goPrev}
                 style={{
-                  padding: '10px 16px',
-                  borderRadius: 10,
+                  padding: '11px 16px',
+                  borderRadius: 12,
                   border: `1px solid ${palette.border}`,
                   backgroundColor: palette.sub,
                   color: palette.text,
                   cursor: 'pointer',
+                  fontWeight: 600,
                 }}
               >
                 ← Prev
               </button>
 
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
                 <button
+                  className="kl-btn"
                   onClick={handlePlay}
                   style={{
-                    padding: '12px 20px',
+                    padding: '12px 22px',
                     borderRadius: 12,
                     border: 'none',
                     backgroundColor: palette.accent,
                     color: '#FFFFFF',
-                    fontWeight: 600,
+                    fontWeight: 700,
                     cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
                   }}
                 >
-                  {isPlaying ? 'Stop' : 'Listen'}
+                  {isPlaying ? (
+                    <>
+                      <span style={{ display: 'inline-flex', gap: 2, alignItems: 'center' }}>
+                        <span className="kl-wave-bar" />
+                        <span className="kl-wave-bar" />
+                        <span className="kl-wave-bar" />
+                        <span className="kl-wave-bar" />
+                      </span>
+                      <span>Stop</span>
+                    </>
+                  ) : (
+                    <span>▶ Listen</span>
+                  )}
                 </button>
 
                 <button
+                  className="kl-btn"
                   onClick={handleToggleRecord}
                   style={{
                     padding: '12px 16px',
                     borderRadius: 12,
-                    border: `1px solid ${palette.border}`,
+                    border: `1px solid ${isRecording ? '#E53935' : palette.border}`,
                     backgroundColor: isRecording ? '#E53935' : palette.sub,
                     color: isRecording ? '#FFFFFF' : palette.text,
-                    fontWeight: 600,
+                    fontWeight: 700,
                     cursor: 'pointer',
                   }}
                 >
-                  {isRecording ? 'Stop Mic' : 'Record'}
+                  {isRecording ? '■ Stop Mic' : '● Record'}
                 </button>
 
                 {recordedBlobUrl && (
                   <button
+                    className="kl-btn"
                     onClick={() => new Audio(recordedBlobUrl).play()}
                     style={{
                       padding: '12px 14px',
@@ -557,23 +799,26 @@ export default function App() {
                       border: `1px solid ${palette.border}`,
                       backgroundColor: palette.sub,
                       color: palette.text,
+                      fontWeight: 600,
                       cursor: 'pointer',
                     }}
                   >
-                    My Clip
+                    🎧 My Clip
                   </button>
                 )}
               </div>
 
               <button
+                className="kl-btn"
                 onClick={goNext}
                 style={{
-                  padding: '10px 16px',
-                  borderRadius: 10,
+                  padding: '11px 16px',
+                  borderRadius: 12,
                   border: `1px solid ${palette.border}`,
                   backgroundColor: palette.sub,
                   color: palette.text,
                   cursor: 'pointer',
+                  fontWeight: 600,
                 }}
               >
                 Next →
@@ -581,9 +826,21 @@ export default function App() {
             </div>
 
             {/* Audio Upload for Current Card */}
-            <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${palette.border}`, fontSize: 13 }}>
-              <label style={{ display: 'inline-block', cursor: 'pointer', color: palette.accent, fontWeight: 600 }}>
-                Upload MP3/WAV for "{activeCard.targetWord}"
+            <div
+              style={{
+                marginTop: 18,
+                paddingTop: 14,
+                borderTop: `1px solid ${palette.border}`,
+                fontSize: 13,
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <label style={{ display: 'inline-block', cursor: 'pointer', color: palette.accent, fontWeight: 700 }}>
+                + Upload custom MP3/WAV for "{activeCard.targetWord}"
                 <input
                   type="file"
                   accept="audio/*"
@@ -591,9 +848,7 @@ export default function App() {
                   style={{ display: 'none' }}
                 />
               </label>
-              {statusMessage && (
-                <div style={{ marginTop: 6, color: palette.muted }}>{statusMessage}</div>
-              )}
+              {statusMessage && <span style={{ color: palette.muted }}>{statusMessage}</span>}
             </div>
           </section>
         )}
@@ -603,17 +858,18 @@ export default function App() {
           style={{
             backgroundColor: palette.card,
             border: `1px solid ${palette.border}`,
-            borderRadius: 14,
-            padding: 16,
+            borderRadius: 16,
+            padding: '14px 18px',
             marginBottom: 16,
             display: 'flex',
             flexWrap: 'wrap',
             gap: 16,
             alignItems: 'center',
             fontSize: 13,
+            boxShadow: palette.shadow,
           }}
         >
-          <label>
+          <label style={{ cursor: 'pointer', fontWeight: 600 }}>
             <input
               type="checkbox"
               checked={settings.showRomanization}
@@ -621,7 +877,7 @@ export default function App() {
             />{' '}
             Romanization
           </label>
-          <label>
+          <label style={{ cursor: 'pointer', fontWeight: 600 }}>
             <input
               type="checkbox"
               checked={settings.showEnglish}
@@ -629,8 +885,8 @@ export default function App() {
             />{' '}
             English
           </label>
-          <label>
-            Speed: <strong>{settings.playbackSpeed.toFixed(1)}x</strong>{' '}
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
+            Speed: <strong>{settings.playbackSpeed.toFixed(1)}x</strong>
             <input
               type="range"
               min={0.6}
@@ -641,14 +897,16 @@ export default function App() {
             />
           </label>
           <button
+            className="kl-btn"
             onClick={handleShareRoundEvent}
             style={{
               marginLeft: 'auto',
-              padding: '7px 14px',
-              borderRadius: 8,
-              border: `1px solid ${palette.border}`,
-              backgroundColor: palette.sub,
-              color: palette.text,
+              padding: '8px 16px',
+              borderRadius: 10,
+              border: 'none',
+              backgroundColor: palette.accent,
+              color: '#FFFFFF',
+              fontWeight: 700,
               cursor: 'pointer',
             }}
           >
@@ -661,23 +919,46 @@ export default function App() {
           style={{
             backgroundColor: palette.card,
             border: `1px solid ${palette.border}`,
-            borderRadius: 14,
-            padding: 16,
+            borderRadius: 18,
+            padding: 18,
             fontSize: 13,
+            boxShadow: palette.shadow,
+            display: 'flex',
+            gap: 16,
+            alignItems: 'flex-start',
           }}
         >
-          <strong>Live Study Room</strong>
-          <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
-            {roomEvents.length === 0 ? (
-              <li style={{ color: palette.muted }}>No check-ins yet. Click "Share Round Check-In" to test.</li>
-            ) : (
-              roomEvents.map((ev) => (
-                <li key={ev.id} style={{ marginBottom: 4 }}>
-                  <strong>{ev.display_name}:</strong> {ev.message}
+          <img
+            src="/images/arirang-badge-study.jpg"
+            alt="Study Session Illustration"
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: 14,
+              objectFit: 'cover',
+              border: `1px solid ${palette.border}`,
+              flexShrink: 0,
+            }}
+          />
+          <div style={{ flex: 1 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <strong style={{ fontSize: 15 }}>Live Study Room</strong>
+              <span style={{ fontSize: 12, color: palette.muted }}>{onlineUsers} active learner(s)</span>
+            </div>
+            <ul style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+              {roomEvents.length === 0 ? (
+                <li style={{ color: palette.muted }}>
+                  No check-ins yet — click <strong>Share Round Check-In</strong> to broadcast your progress!
                 </li>
-              ))
-            )}
-          </ul>
+              ) : (
+                roomEvents.map((ev) => (
+                  <li key={ev.id} style={{ marginBottom: 5 }}>
+                    <strong>{ev.display_name}:</strong> {ev.message}
+                  </li>
+                ))
+              )}
+            </ul>
+          </div>
         </section>
       </div>
     </div>
